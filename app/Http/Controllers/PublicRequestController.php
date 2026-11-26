@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\WorkOrder;
+use App\Services\CloudinaryService;
 use App\Services\PriorityEngine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -54,8 +55,9 @@ class PublicRequestController extends Controller
 
         $imagePaths = [];
         if ($request->hasFile('images')) {
+            $cloudinary = new CloudinaryService();
             foreach ($request->file('images') as $image) {
-                $imagePaths[] = $image->store('work-order-images', 'public');
+                $imagePaths[] = $cloudinary->upload($image, 'wos/work-orders');
             }
         }
 

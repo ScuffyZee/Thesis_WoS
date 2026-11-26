@@ -356,11 +356,11 @@ export default function WorkOrderShow({ workOrder: wo }: Props) {
                                     <button
                                         key={path}
                                         type="button"
-                                        onClick={() => setLightbox(`/storage/${path}`)}
+                                        onClick={() => setLightbox(path)}
                                         className="h-24 w-24 overflow-hidden rounded-lg border border-gray-200 hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-blue-400"
                                     >
                                         <img
-                                            src={`/storage/${path}`}
+                                            src={path}
                                             alt={`attachment-${i + 1}`}
                                             className="h-full w-full object-cover"
                                         />

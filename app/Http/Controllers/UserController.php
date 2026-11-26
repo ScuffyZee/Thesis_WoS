@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\CloudinaryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Support\Facades\Storage;
 
 class UserController extends Controller
 {
@@ -118,11 +118,14 @@ class UserController extends Controller
 
         // Handle avatar upload
         if ($request->hasFile('avatar')) {
-            // Delete old avatar if exists
+            // Delete old avatar from Cloudinary if exists
             if ($user->avatar) {
-                Storage::disk('public')->delete($user->avatar);
+                (new CloudinaryService())->delete($user->avatar);
             }
-            $validated['avatar'] = $request->file('avatar')->store('avatars', 'public');
+            $validated['avatar'] = (new CloudinaryService())->upload(
+                $request->file('avatar'),
+                'wos/avatars'
+            );
         } else {
             unset($validated['avatar']);
         }

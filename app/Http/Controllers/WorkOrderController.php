@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Services\CloudinaryService;
 use App\Services\PriorityEngine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -68,12 +69,20 @@ class WorkOrderController extends Controller
             ->paginate($perPage, ['*'], 'active_page')
             ->withQueryString();
 
+        // ── Section 3: Completed ──────────────────────────────────────────────
+        $completedOrders = $base()
+            ->where('status', 'completed')
+            ->orderBy('date_completed', 'desc')
+            ->paginate($perPage, ['*'], 'completed_page')
+            ->withQueryString();
+
         return Inertia::render('work-orders/index', [
-            'pendingOrders' => $pendingOrders,
-            'activeOrders'  => $activeOrders,
-            'filters'       => $request->only(['search', 'campus', 'priority', 'date_from', 'date_to', 'per_page']),
-            'campuses'      => $this->campuses(),
-            'priorities'    => $this->priorities(),
+            'pendingOrders'   => $pendingOrders,
+            'activeOrders'    => $activeOrders,
+            'completedOrders' => $completedOrders,
+            'filters'         => $request->only(['search', 'campus', 'priority', 'date_from', 'date_to', 'per_page']),
+            'campuses'        => $this->campuses(),
+            'priorities'      => $this->priorities(),
         ]);
     }
 
@@ -122,8 +131,9 @@ class WorkOrderController extends Controller
 
         $imagePaths = [];
         if ($request->hasFile('images')) {
+            $cloudinary = new CloudinaryService();
             foreach ($request->file('images') as $image) {
-                $imagePaths[] = $image->store('work-order-images', 'public');
+                $imagePaths[] = $cloudinary->upload($image, 'wos/work-orders');
             }
         }
 

@@ -43,6 +43,7 @@ interface Filters {
 interface Props {
     pendingOrders: Paginated;
     activeOrders: Paginated;
+    completedOrders: Paginated;
     filters: Filters;
     campuses: string[];
     priorities: { value: string; label: string }[];
@@ -238,6 +239,7 @@ function OrderTable({
 export default function WorkOrdersIndex({
     pendingOrders,
     activeOrders,
+    completedOrders,
     filters,
     campuses,
     priorities,
@@ -255,7 +257,7 @@ export default function WorkOrdersIndex({
     }, [campus, dateFrom, dateTo, priority, search]);
 
     usePoll(5000, {
-        only: ['pendingOrders', 'activeOrders'],
+        only: ['pendingOrders', 'activeOrders', 'completedOrders'],
         preserveState: true,
         preserveScroll: true,
     });
@@ -387,6 +389,34 @@ export default function WorkOrdersIndex({
                         showAccept={false}
                         emptyText="No active work orders right now."
                         onPageChange={(page) => applyFilters({ active_page: String(page) })}
+                        onPerPageChange={(n) => applyFilters({ per_page: n })}
+                    />
+                </div>
+
+                {/* ── Section 3: Completed ───────────────────────────────────── */}
+                <div className="mb-6">
+                    <div className="mb-2 flex items-center gap-3">
+                        <div className="flex items-center gap-2">
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-teal-500 text-[10px] font-bold text-white">
+                                {completedOrders.total}
+                            </span>
+                            <h3 className="text-sm font-bold text-gray-800">
+                                Completed Work Orders
+                            </h3>
+                        </div>
+                        <span className="text-xs text-gray-400">
+                            — resolved and closed
+                        </span>
+                    </div>
+                    <p className="mb-3 text-xs text-gray-500">
+                        These work orders have been resolved. Sorted by most recently completed.
+                    </p>
+                    <OrderTable
+                        rows={completedOrders.data}
+                        paginated={completedOrders}
+                        showAccept={false}
+                        emptyText="No completed work orders yet."
+                        onPageChange={(page) => applyFilters({ completed_page: String(page) })}
                         onPerPageChange={(n) => applyFilters({ per_page: n })}
                     />
                 </div>

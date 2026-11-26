@@ -314,7 +314,7 @@ export default function UserAccountsIndex({ users, filters }: Props) {
                                         <td className="px-4 py-3">
                                             <div className="flex items-center gap-3">
                                                 {user.avatar ? (
-                                                    <img src={`/storage/${user.avatar}`} alt={user.name}
+                                                    <img src={user.avatar} alt={user.name}
                                                         className="h-9 w-9 rounded-full object-cover" />
                                                 ) : (
                                                     <div className={cn(

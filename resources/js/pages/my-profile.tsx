@@ -159,7 +159,7 @@ export default function MyProfile({ user }: Props) {
     });
 
     const [avatarPreview, setAvatarPreview] = useState<string | null>(
-        user.avatar ? `/storage/${user.avatar}` : null,
+        user.avatar ? user.avatar : null,
     );
     const fileInputRef = useRef<HTMLInputElement>(null);
 
