@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\PublicRequestController;
+use App\Http\Controllers\RepositoryController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkOrderController;
 use Illuminate\Support\Facades\Route;
@@ -75,8 +76,18 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     // Placeholder pages
-    Route::get('/miso-repository', fn () => inertia('under-construction', ['page' => 'MISO Repository']))->name('repository');
     Route::get('/system-config', fn () => inertia('under-construction', ['page' => 'System Config']))->name('system-config');
+
+    // MISO Repository
+    Route::prefix('miso-repository')->name('repository.')->group(function () {
+        Route::get('/',                      [RepositoryController::class, 'index'])->name('index');
+        Route::get('/create',                [RepositoryController::class, 'create'])->name('create');
+        Route::post('/',                     [RepositoryController::class, 'store'])->name('store');
+        Route::get('/{repositoryItem}',      [RepositoryController::class, 'show'])->name('show');
+        Route::get('/{repositoryItem}/edit', [RepositoryController::class, 'edit'])->name('edit');
+        Route::put('/{repositoryItem}',      [RepositoryController::class, 'update'])->name('update');
+        Route::delete('/{repositoryItem}',   [RepositoryController::class, 'destroy'])->name('destroy');
+    });
 
     // MISO Inventory
     Route::prefix('miso-inventory')->name('inventory.')->group(function () {
