@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use Cloudinary\Cloudinary;
-use Cloudinary\Configuration\Configuration;
 use Illuminate\Http\UploadedFile;
 
 class CloudinaryService
@@ -12,7 +11,7 @@ class CloudinaryService
 
     public function __construct()
     {
-        Configuration::instance([
+        $this->cloudinary = new Cloudinary([
             'cloud' => [
                 'cloud_name' => config('services.cloudinary.cloud_name'),
                 'api_key'    => config('services.cloudinary.api_key'),
@@ -22,8 +21,6 @@ class CloudinaryService
                 'secure' => true,
             ],
         ]);
-
-        $this->cloudinary = new Cloudinary();
     }
 
     /**
@@ -35,17 +32,26 @@ class CloudinaryService
      */
     public function upload(UploadedFile $file, string $folder = 'wos'): string
     {
-        $result = $this->cloudinary->uploadApi()->upload(
-            $file->getRealPath(),
-            [
-                'folder'        => $folder,
-                'resource_type' => 'image',
-                'quality'       => 'auto',
-                'fetch_format'  => 'auto',
-            ]
-        );
+        try {
+            $result = $this->cloudinary->uploadApi()->upload(
+                $file->getRealPath(),
+                [
+                    'folder'        => $folder,
+                    'resource_type' => 'image',
+                    'quality'       => 'auto',
+                    'fetch_format'  => 'auto',
+                ]
+            );
 
-        return $result['secure_url'];
+            return $result['secure_url'];
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Cloudinary upload failed', [
+                'message' => $e->getMessage(),
+                'folder'  => $folder,
+                'file'    => $file->getClientOriginalName(),
+            ]);
+            throw $e;
+        }
     }
 
     /**
