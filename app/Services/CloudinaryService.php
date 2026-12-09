@@ -38,12 +38,10 @@ class CloudinaryService
         $result = $this->cloudinary->uploadApi()->upload(
             $file->getRealPath(),
             [
-                'folder'          => $folder,
-                'resource_type'   => 'image',
-                'transformation'  => [
-                    'quality' => 'auto',
-                    'fetch_format' => 'auto',
-                ],
+                'folder'        => $folder,
+                'resource_type' => 'image',
+                'quality'       => 'auto',
+                'fetch_format'  => 'auto',
             ]
         );
 

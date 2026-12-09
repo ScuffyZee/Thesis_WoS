@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\PublicRequestController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WorkOrderController;
@@ -74,9 +75,22 @@ Route::middleware('auth')->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     // Placeholder pages
-    Route::get('/miso-inventory', fn () => inertia('under-construction', ['page' => 'MISO Inventory']))->name('inventory');
     Route::get('/miso-repository', fn () => inertia('under-construction', ['page' => 'MISO Repository']))->name('repository');
     Route::get('/system-config', fn () => inertia('under-construction', ['page' => 'System Config']))->name('system-config');
+
+    // MISO Inventory
+    Route::prefix('miso-inventory')->name('inventory.')->group(function () {
+        Route::get('/',                                              [InventoryController::class, 'index'])->name('index');
+        Route::get('/create',                                        [InventoryController::class, 'create'])->name('create');
+        Route::post('/',                                             [InventoryController::class, 'store'])->name('store');
+        Route::get('/{inventoryItem}',                               [InventoryController::class, 'show'])->name('show');
+        Route::get('/{inventoryItem}/edit',                          [InventoryController::class, 'edit'])->name('edit');
+        Route::put('/{inventoryItem}',                               [InventoryController::class, 'update'])->name('update');
+        Route::delete('/{inventoryItem}',                            [InventoryController::class, 'destroy'])->name('destroy');
+        Route::post('/{inventoryItem}/assign',                       [InventoryController::class, 'assignRecipient'])->name('assign');
+        Route::post('/{inventoryItem}/peripherals',                  [InventoryController::class, 'attachPeripheral'])->name('peripherals.attach');
+        Route::delete('/{inventoryItem}/peripherals/{peripheral}',   [InventoryController::class, 'detachPeripheral'])->name('peripherals.detach');
+    });
 
     // Work Orders
     Route::prefix('work-orders')->name('work-orders.')->group(function () {
