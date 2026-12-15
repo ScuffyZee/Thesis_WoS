@@ -20,14 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string      $status           active|inactive|disposed|lost
  * @property string      $condition        working|for_repair|defective|for_disposal
  * @property string|null $serial_number
- * @property string|null $spec_os
- * @property string|null $spec_cpu
- * @property string|null $spec_ram
- * @property string|null $spec_motherboard
- * @property string|null $spec_graphics
- * @property string|null $spec_storage
- * @property string|null $spec_keyboard
- * @property string|null $spec_mouse
+ * @property array<string,string>|null $specifications   flexible key-value spec pairs
  * @property string|null $acquisition_date
  * @property float|null  $purchase_cost
  * @property string|null $warranty_deadline
@@ -49,14 +42,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'status',
     'condition',
     'serial_number',
-    'spec_os',
-    'spec_cpu',
-    'spec_ram',
-    'spec_motherboard',
-    'spec_graphics',
-    'spec_storage',
-    'spec_keyboard',
-    'spec_mouse',
+    'specifications',
     'acquisition_date',
     'purchase_cost',
     'warranty_deadline',
@@ -76,6 +62,7 @@ class InventoryItem extends Model
             'acquisition_date'  => 'date',
             'warranty_deadline' => 'date',
             'purchase_cost'     => 'float',
+            'specifications'    => 'array',
         ];
     }
 

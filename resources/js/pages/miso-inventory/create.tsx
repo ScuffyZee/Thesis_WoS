@@ -19,14 +19,7 @@ interface InventoryItem {
     status: string;
     condition: string;
     serial_number: string | null;
-    spec_os: string | null;
-    spec_cpu: string | null;
-    spec_ram: string | null;
-    spec_motherboard: string | null;
-    spec_graphics: string | null;
-    spec_storage: string | null;
-    spec_keyboard: string | null;
-    spec_mouse: string | null;
+    specifications: Record<string, string> | null;
     acquisition_date: string | null;
     purchase_cost: number | null;
     warranty_deadline: string | null;
@@ -49,14 +42,6 @@ interface FormData {
     status: string;
     condition: string;
     serial_number: string;
-    spec_os: string;
-    spec_cpu: string;
-    spec_ram: string;
-    spec_motherboard: string;
-    spec_graphics: string;
-    spec_storage: string;
-    spec_keyboard: string;
-    spec_mouse: string;
     acquisition_date: string;
     purchase_cost: string;
     warranty_deadline: string;
@@ -68,7 +53,7 @@ interface FormData {
 }
 
 interface Props {
-    item?: InventoryItem;          // present in edit mode
+    item?: InventoryItem;
     campuses: string[];
     departments: string[];
     classifications: { value: string; label: string }[];
@@ -77,6 +62,10 @@ interface Props {
     conditions: { value: string; label: string }[];
     nextAssetNumber: string;
 }
+
+// ─── Spec row type ────────────────────────────────────────────────────────────
+
+interface SpecRow { label: string; value: string; }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -87,33 +76,45 @@ export default function InventoryCreate({
     const isEdit = !!item;
 
     const { data, setData, processing, errors } = useForm<FormData>({
-        asset_name:         item?.asset_name         ?? '',
-        asset_number:       item?.asset_number       ?? nextAssetNumber,
-        classification:     item?.classification     ?? 'hardware',
-        category:           item?.category           ?? '',
-        brand_model:        item?.brand_model        ?? '',
-        quantity:           String(item?.quantity    ?? 1),
-        campus:             item?.campus             ?? '',
-        office_department:  item?.office_department  ?? '',
-        status:             item?.status             ?? 'active',
-        condition:          item?.condition          ?? 'working',
-        serial_number:      item?.serial_number      ?? '',
-        spec_os:            item?.spec_os            ?? '',
-        spec_cpu:           item?.spec_cpu           ?? '',
-        spec_ram:           item?.spec_ram           ?? '',
-        spec_motherboard:   item?.spec_motherboard   ?? '',
-        spec_graphics:      item?.spec_graphics      ?? '',
-        spec_storage:       item?.spec_storage       ?? '',
-        spec_keyboard:      item?.spec_keyboard      ?? '',
-        spec_mouse:         item?.spec_mouse         ?? '',
-        acquisition_date:   item?.acquisition_date   ?? '',
-        purchase_cost:      item?.purchase_cost != null ? String(item.purchase_cost) : '',
-        warranty_deadline:  item?.warranty_deadline  ?? '',
-        received_by:        item?.received_by        ?? '',
-        custodian:          item?.custodian          ?? '',
-        supplier_vendor:    item?.supplier_vendor    ?? '',
-        software_licenses:  item?.software_licenses  ?? '',
+        asset_name:        item?.asset_name        ?? '',
+        asset_number:      item?.asset_number      ?? nextAssetNumber,
+        classification:    item?.classification    ?? 'hardware',
+        category:          item?.category          ?? '',
+        brand_model:       item?.brand_model       ?? '',
+        quantity:          String(item?.quantity   ?? 1),
+        campus:            item?.campus            ?? '',
+        office_department: item?.office_department ?? '',
+        status:            item?.status            ?? 'active',
+        condition:         item?.condition         ?? 'working',
+        serial_number:     item?.serial_number     ?? '',
+        acquisition_date:  item?.acquisition_date  ?? '',
+        purchase_cost:     item?.purchase_cost != null ? String(item.purchase_cost) : '',
+        warranty_deadline: item?.warranty_deadline ?? '',
+        received_by:       item?.received_by       ?? '',
+        custodian:         item?.custodian         ?? '',
+        supplier_vendor:   item?.supplier_vendor   ?? '',
+        software_licenses: item?.software_licenses ?? '',
     });
+
+    // Specifications — managed as an array of {label, value} rows
+    const [specs, setSpecs] = useState<SpecRow[]>(() => {
+        if (item?.specifications && Object.keys(item.specifications).length > 0) {
+            return Object.entries(item.specifications).map(([label, value]) => ({ label, value }));
+        }
+        return [{ label: '', value: '' }];
+    });
+
+    function addSpecRow() {
+        setSpecs((prev) => [...prev, { label: '', value: '' }]);
+    }
+
+    function removeSpecRow(i: number) {
+        setSpecs((prev) => prev.filter((_, idx) => idx !== i));
+    }
+
+    function updateSpec(i: number, field: 'label' | 'value', val: string) {
+        setSpecs((prev) => prev.map((row, idx) => idx === i ? { ...row, [field]: val } : row));
+    }
 
     // Image upload state
     const [imagePreview, setImagePreview] = useState<string | null>(item?.image_url ?? null);
@@ -137,15 +138,19 @@ export default function InventoryCreate({
             if (data[key] !== '') payload.append(key, data[key]);
         });
 
+        // Append specifications as specifications[Label] = Value
+        specs.forEach(({ label, value }) => {
+            if (label.trim() && value.trim()) {
+                payload.append(`specifications[${label.trim()}]`, value.trim());
+            }
+        });
+
         // Append image if selected
         if (imageFile) payload.append('image', imageFile);
 
         const url = isEdit ? `/miso-inventory/${item!.id}` : '/miso-inventory';
         router.post(url, payload);
     }
-
-    // Show specs section only for hardware classification
-    const showSpecs = data.classification === 'hardware';
 
     return (
         <>
@@ -256,32 +261,50 @@ export default function InventoryCreate({
                                 </div>
                             </Section>
 
-                            {/* Technical Specs — hardware only */}
-                            {showSpecs && (
-                                <Section label="Technical Specifications">
-                                    <div className="grid grid-cols-2 gap-4 p-5">
-                                        {([
-                                            ['spec_os',          'OS',          'e.g. Windows 11 Pro 64-bit'],
-                                            ['spec_cpu',         'CPU',         'e.g. Intel Core i5-8500T'],
-                                            ['spec_ram',         'RAM',         'e.g. 8GB DDR4'],
-                                            ['spec_motherboard', 'Motherboard', 'e.g. Dell Inc. 0MWYPT'],
-                                            ['spec_graphics',    'Graphics',    'e.g. Intel UHD Graphics 630'],
-                                            ['spec_storage',     'Storage',     'e.g. 500GB SSD'],
-                                            ['spec_keyboard',    'Keyboard',    'e.g. HP'],
-                                            ['spec_mouse',       'Mouse',       'e.g. HP'],
-                                        ] as [keyof FormData, string, string][]).map(([field, label, placeholder]) => (
-                                            <div key={field}>
-                                                <Label text={label} />
-                                                <input type="text"
-                                                    value={data[field]}
-                                                    onChange={(e) => setData(field, e.target.value)}
-                                                    placeholder={placeholder}
-                                                    className={inputCls(false)} />
+                            {/* Technical Specifications — flexible key-value */}
+                            <Section label="Technical Specifications">
+                                <div className="p-5">
+                                    <p className="mb-3 text-[10px] text-gray-400">
+                                        Add any specs relevant to this asset type — e.g. OS, CPU, Print Speed, Lumens, etc.
+                                    </p>
+                                    <div className="space-y-2">
+                                        {specs.map((row, i) => (
+                                            <div key={i} className="flex items-center gap-2">
+                                                <input
+                                                    type="text"
+                                                    value={row.label}
+                                                    onChange={(e) => updateSpec(i, 'label', e.target.value)}
+                                                    placeholder="Label (e.g. CPU, Print Speed)"
+                                                    className={cn(inputCls(false), 'flex-1')}
+                                                />
+                                                <span className="text-gray-400">:</span>
+                                                <input
+                                                    type="text"
+                                                    value={row.value}
+                                                    onChange={(e) => updateSpec(i, 'value', e.target.value)}
+                                                    placeholder="Value (e.g. Intel i5, 30 ppm)"
+                                                    className={cn(inputCls(false), 'flex-1')}
+                                                />
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeSpecRow(i)}
+                                                    className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded border border-gray-200 text-gray-400 hover:border-red-300 hover:text-red-500"
+                                                >
+                                                    ×
+                                                </button>
                                             </div>
                                         ))}
                                     </div>
-                                </Section>
-                            )}
+                                    <button
+                                        type="button"
+                                        onClick={addSpecRow}
+                                        className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-blue-500 hover:text-blue-700"
+                                    >
+                                        <PlusIcon className="h-3.5 w-3.5" />
+                                        Add Specification
+                                    </button>
+                                </div>
+                            </Section>
 
                             {/* Acquisition */}
                             <Section label="Acquisition Details">
@@ -482,7 +505,9 @@ function selectCls(error: boolean) {
 function ChevronLeftIcon({ className }: { className?: string }) {
     return <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>;
 }
-
 function ImageIcon({ className }: { className?: string }) {
     return <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z" /></svg>;
+}
+function PlusIcon({ className }: { className?: string }) {
+    return <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>;
 }

@@ -185,4 +185,171 @@ class PriorityEngine
             'wait_score' => $waitScore,
         ];
     }
+
+    // =========================================================================
+    // MAX-HEAP CONSTRUCTION & EXTRACTION
+    // =========================================================================
+    //
+    // The pending work order queue is maintained as a max-heap ordered by
+    // priority_score. The heap property guarantees that the work order with
+    // the highest score is always at index 0 (the root), so a technician
+    // accepting the next job always gets the most critical one.
+    //
+    // Heap invariant: parent.score >= children.score for every node.
+    //
+    // Complexity:
+    //   buildHeap()  → O(n)        — heapify-down from last internal node
+    //   extractMax() → O(log n)    — remove root, sift last element down
+    //   insert()     → O(log n)    — append and sift up
+    // =========================================================================
+
+    /**
+     * Build a max-heap from an unordered array of work order rows.
+     *
+     * Each element must have a numeric 'priority_score' key.
+     * Returns the heap as a zero-indexed array (index 0 = highest priority).
+     *
+     * @param  array<int, array{priority_score: float, ...}>  $orders
+     * @return array<int, array{priority_score: float, ...}>
+     */
+    public static function buildHeap(array $orders): array
+    {
+        $n = count($orders);
+
+        // Start from the last internal node and heapify downward.
+        // Last internal node index = floor((n - 2) / 2)
+        for ($i = (int) floor(($n - 2) / 2); $i >= 0; $i--) {
+            $orders = self::heapifyDown($orders, $i, $n);
+        }
+
+        return $orders;
+    }
+
+    /**
+     * Extract the maximum element (root) from the heap.
+     *
+     * Swaps the root with the last element, reduces heap size by one,
+     * then restores the heap property by sifting the new root down.
+     *
+     * @param  array<int, array{priority_score: float, ...}>  $heap
+     * @return array{
+     *   max:  array{priority_score: float, ...}|null,
+     *   heap: array<int, array{priority_score: float, ...}>
+     * }
+     */
+    public static function extractMax(array $heap): array
+    {
+        $n = count($heap);
+
+        if ($n === 0) {
+            return ['max' => null, 'heap' => []];
+        }
+
+        $max     = $heap[0];
+        $heap[0] = $heap[$n - 1];
+        array_pop($heap);
+
+        $heap = self::heapifyDown($heap, 0, $n - 1);
+
+        return ['max' => $max, 'heap' => $heap];
+    }
+
+    /**
+     * Insert a new work order into an existing heap.
+     *
+     * Appends the element then sifts it up to restore the heap property.
+     *
+     * @param  array<int, array{priority_score: float, ...}>  $heap
+     * @param  array{priority_score: float, ...}              $order
+     * @return array<int, array{priority_score: float, ...}>
+     */
+    public static function insertIntoHeap(array $heap, array $order): array
+    {
+        $heap[] = $order;
+        $heap   = self::heapifyUp($heap, count($heap) - 1);
+
+        return $heap;
+    }
+
+    /**
+     * Sift element at index $i downward to restore the max-heap property.
+     * Used after extraction (root removal) and during buildHeap.
+     *
+     * @param  array<int, array{priority_score: float, ...}>  $heap
+     * @return array<int, array{priority_score: float, ...}>
+     */
+    private static function heapifyDown(array $heap, int $i, int $size): array
+    {
+        while (true) {
+            $largest = $i;
+            $left    = 2 * $i + 1;
+            $right   = 2 * $i + 2;
+
+            if ($left < $size && self::isHigherPriority($heap[$left], $heap[$largest])) {
+                $largest = $left;
+            }
+
+            if ($right < $size && self::isHigherPriority($heap[$right], $heap[$largest])) {
+                $largest = $right;
+            }
+
+            if ($largest === $i) break;
+
+            // Swap
+            [$heap[$i], $heap[$largest]] = [$heap[$largest], $heap[$i]];
+            $i = $largest;
+        }
+
+        return $heap;
+    }
+
+    /**
+     * Sift element at index $i upward to restore the max-heap property.
+     * Used after insertion.
+     *
+     * @param  array<int, array{priority_score: float, ...}>  $heap
+     * @return array<int, array{priority_score: float, ...}>
+     */
+    private static function heapifyUp(array $heap, int $i): array
+    {
+        while ($i > 0) {
+            $parent = (int) floor(($i - 1) / 2);
+
+            if (! self::isHigherPriority($heap[$i], $heap[$parent])) {
+                break;
+            }
+
+            // Swap child with parent
+            [$heap[$i], $heap[$parent]] = [$heap[$parent], $heap[$i]];
+            $i = $parent;
+        }
+
+        return $heap;
+    }
+
+    /**
+     * Comparison function that determines whether work order $a should be
+     * served before work order $b in the queue.
+     *
+     * Primary key:   priority_score descending  (higher score = more critical)
+     * Tie-break key: created_at ascending       (earlier timestamp = served first)
+     *
+     * The tie-breaking rule is embedded directly in this comparison rather than
+     * being handled as a separate step. Whenever two work orders share the same
+     * Priority Score, the one with the earlier timestamp is treated as higher
+     * priority, keeping the queue consistent with the department's existing
+     * First-Come, First-Served practice when urgency and impact are otherwise equal.
+     *
+     * @param  array{priority_score: float, created_at: string, ...}  $a
+     * @param  array{priority_score: float, created_at: string, ...}  $b
+     */
+    private static function isHigherPriority(array $a, array $b): bool
+    {
+        if ($a['priority_score'] !== $b['priority_score']) {
+            return $a['priority_score'] > $b['priority_score'];
+        }
+
+        // Equal scores — earlier submission wins (FCFS tie-break)
+        return ($a['created_at'] ?? '') < ($b['created_at'] ?? '');
+    }
 }

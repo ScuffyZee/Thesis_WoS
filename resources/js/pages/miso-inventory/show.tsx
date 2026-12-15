@@ -18,14 +18,7 @@ interface InventoryItem {
     status: 'active' | 'inactive' | 'disposed' | 'lost';
     condition: 'working' | 'for_repair' | 'defective' | 'for_disposal';
     serial_number: string | null;
-    spec_os: string | null;
-    spec_cpu: string | null;
-    spec_ram: string | null;
-    spec_motherboard: string | null;
-    spec_graphics: string | null;
-    spec_storage: string | null;
-    spec_keyboard: string | null;
-    spec_mouse: string | null;
+    specifications: Record<string, string> | null;
     acquisition_date: string | null;
     purchase_cost: number | null;
     warranty_deadline: string | null;
@@ -115,12 +108,10 @@ function formatCost(cost: number | null): string {
 export default function InventoryShow({ item, peripherals, assignments, conditions }: Props) {
     const { flash } = usePage<{ flash: { success: string | null } }>().props;
 
-    const [showAssignModal, setShowAssignModal]       = useState(false);
+    const [showAssignModal, setShowAssignModal]         = useState(false);
     const [showPeripheralModal, setShowPeripheralModal] = useState(false);
 
-    const hasSpecs = item.spec_os || item.spec_cpu || item.spec_ram ||
-        item.spec_motherboard || item.spec_graphics || item.spec_storage ||
-        item.spec_keyboard || item.spec_mouse;
+    const specEntries = item.specifications ? Object.entries(item.specifications) : [];
 
     return (
         <>
@@ -193,20 +184,15 @@ export default function InventoryShow({ item, peripherals, assignments, conditio
                                 </div>
 
                                 {/* Technical Specs */}
-                                {hasSpecs && (
+                                {specEntries.length > 0 && (
                                     <div className="mt-4 border-t border-gray-100 pt-4">
                                         <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-gray-400">
                                             Technical Specifications
                                         </p>
                                         <div className="space-y-1.5">
-                                            <SpecRow label="OS"          value={item.spec_os} />
-                                            <SpecRow label="CPU"         value={item.spec_cpu} />
-                                            <SpecRow label="RAM"         value={item.spec_ram} />
-                                            <SpecRow label="Motherboard" value={item.spec_motherboard} />
-                                            <SpecRow label="Graphics"    value={item.spec_graphics} />
-                                            <SpecRow label="Storage"     value={item.spec_storage} />
-                                            <SpecRow label="Keyboard"    value={item.spec_keyboard} />
-                                            <SpecRow label="Mouse"       value={item.spec_mouse} />
+                                            {specEntries.map(([label, value]) => (
+                                                <SpecRow key={label} label={label} value={value} />
+                                            ))}
                                         </div>
                                     </div>
                                 )}

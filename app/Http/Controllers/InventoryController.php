@@ -83,14 +83,8 @@ class InventoryController extends Controller
             'status'            => ['required', 'in:active,inactive,disposed,lost'],
             'condition'         => ['required', 'in:working,for_repair,defective,for_disposal'],
             'serial_number'     => ['nullable', 'string', 'max:255'],
-            'spec_os'           => ['nullable', 'string', 'max:255'],
-            'spec_cpu'          => ['nullable', 'string', 'max:255'],
-            'spec_ram'          => ['nullable', 'string', 'max:255'],
-            'spec_motherboard'  => ['nullable', 'string', 'max:255'],
-            'spec_graphics'     => ['nullable', 'string', 'max:255'],
-            'spec_storage'      => ['nullable', 'string', 'max:255'],
-            'spec_keyboard'     => ['nullable', 'string', 'max:100'],
-            'spec_mouse'        => ['nullable', 'string', 'max:100'],
+            'specifications'    => ['nullable', 'array'],
+            'specifications.*'  => ['nullable', 'string', 'max:500'],
             'acquisition_date'  => ['nullable', 'date'],
             'purchase_cost'     => ['nullable', 'numeric', 'min:0'],
             'warranty_deadline' => ['nullable', 'date'],
@@ -100,6 +94,14 @@ class InventoryController extends Controller
             'software_licenses' => ['nullable', 'string'],
             'image'             => ['nullable', 'image', 'max:5120'],
         ]);
+
+        // Strip empty spec rows sent from the frontend
+        if (isset($validated['specifications'])) {
+            $validated['specifications'] = array_filter(
+                $validated['specifications'],
+                fn ($v) => $v !== null && trim($v) !== ''
+            ) ?: null;
+        }
 
         // Handle image upload
         if ($request->hasFile('image')) {
@@ -174,14 +176,8 @@ class InventoryController extends Controller
             'status'            => ['required', 'in:active,inactive,disposed,lost'],
             'condition'         => ['required', 'in:working,for_repair,defective,for_disposal'],
             'serial_number'     => ['nullable', 'string', 'max:255'],
-            'spec_os'           => ['nullable', 'string', 'max:255'],
-            'spec_cpu'          => ['nullable', 'string', 'max:255'],
-            'spec_ram'          => ['nullable', 'string', 'max:255'],
-            'spec_motherboard'  => ['nullable', 'string', 'max:255'],
-            'spec_graphics'     => ['nullable', 'string', 'max:255'],
-            'spec_storage'      => ['nullable', 'string', 'max:255'],
-            'spec_keyboard'     => ['nullable', 'string', 'max:100'],
-            'spec_mouse'        => ['nullable', 'string', 'max:100'],
+            'specifications'    => ['nullable', 'array'],
+            'specifications.*'  => ['nullable', 'string', 'max:500'],
             'acquisition_date'  => ['nullable', 'date'],
             'purchase_cost'     => ['nullable', 'numeric', 'min:0'],
             'warranty_deadline' => ['nullable', 'date'],
@@ -191,6 +187,14 @@ class InventoryController extends Controller
             'software_licenses' => ['nullable', 'string'],
             'image'             => ['nullable', 'image', 'max:5120'],
         ]);
+
+        // Strip empty spec rows sent from the frontend
+        if (isset($validated['specifications'])) {
+            $validated['specifications'] = array_filter(
+                $validated['specifications'],
+                fn ($v) => $v !== null && trim($v) !== ''
+            ) ?: null;
+        }
 
         // Handle image upload
         if ($request->hasFile('image')) {
